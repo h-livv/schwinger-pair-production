@@ -1,36 +1,13 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-# Define Pauli matrices
-sigma_z = np.array([[1, 0], [0, -1]])
-sigma_x = np.array([[0, 1], [1, 0]])
+from schwinger_core import find_psi_lower, find_psi_upper, step_matrix
 
-# Parameters
 Ee, m, dt = 0.5, 1, 0.01
 
-# Find the wavefunction for the lower and upper states
-def find_psi_lower(p, m):
-    w = np.sqrt(p**2 + m**2)
-    v = np.array([p - w, m])
-    return v / np.linalg.norm(v)
 
-def find_psi_upper(p, m):
-    w = np.sqrt(p**2 + m**2)
-    v = np.array([p + w, m])
-    return v / np.linalg.norm(v)
-
-# Evolve the wavefunction using the step matrix
-def step_matrix(p, m, dt):
-    w = np.sqrt(p**2 + m**2)
-    h = p*sigma_z + m*sigma_x
-    return np.cos(w*dt)*np.eye(2) - 1j*np.sin(w*dt)/w * h
-
-# Initial state
-p = -40
-psi = find_psi_lower(p, m)          # set ONCE: the vacuum
-
-# Sweep over electric field values and compute the upper-level probability
-def Ee_sweep(Ee):
+# Evolve the vacuum from p = -40 to p = 40 in a constant field
+def simulate(Ee):
     p_values, prob_values = [], []
     p = -40
     psi = find_psi_lower(p, m)          # set ONCE: the vacuum
@@ -39,24 +16,20 @@ def Ee_sweep(Ee):
         p = p + Ee*dt
         p_values.append(p)
         prob_values.append(np.abs(find_psi_upper(p, m) @ psi)**2)
-    return prob_values[-1]
+    return p_values, prob_values
 
 
-# Sweep over momentum values and compute the upper-level probability
-p_trace, prob_trace = [], []
-p = -40
-psi = find_psi_lower(p, m)
-while p < 40:
-    psi = step_matrix(p + Ee*dt/2, m, dt) @ psi   # new psi from old psi
-    p = p + Ee*dt
-    p_trace.append(p)
-    prob_trace.append(np.abs(find_psi_upper(p, m) @ psi)**2)
+# Plot 1: follow one run and plot the upper-level probability
+p_trace, prob_trace = simulate(Ee)
 
 plt.figure()
-plt.plot(p_trace, prob_trace)
-plt.xlabel("p")
+plt.plot(p_trace, prob_trace, label=f'Final probability = {prob_trace[-1]:.4f}')
+plt.title(f"Pair production in a constant field\neE = {Ee}, m = {m}, dt = {dt}")
+plt.xlabel("Momentum p (units of m)")
 plt.ylabel("Upper-level probability")
+plt.legend()
 plt.grid(True, alpha=0.3)
+plt.show()
 
 
 # Meaning of this plot:
@@ -72,24 +45,24 @@ That difference is the Schwinger effect: the vacuum went in, and something sligh
 '''
 
 
-# Sweep over electric field values and compute the upper-level probability
+# Plot 2: sweep over electric field values and compute the upper-level probability
+field_values = [0.25, 0.3, 0.4, 0.5, 0.7, 1.0]
 log_prob_values = []
-x_axis = []
-for Ee in [0.25, 0.3, 0.4, 0.5, 0.7, 1.0]:
-    log_prob_values.append(np.log(Ee_sweep(Ee)))
-    x_axis.append(1/Ee)
+for Ee in field_values:
+    p_values, prob_values = simulate(Ee)
+    log_prob_values.append(np.log(prob_values[-1]))
 
-x_axis = np.array(x_axis)
-log_prob_values = np.array(log_prob_values)
+x_axis = 1 / np.array(field_values)
 
+# Straight-line fit: the slope is the Schwinger exponent
 slope, intercept = np.polyfit(x_axis, log_prob_values, 1)
 
 x_sorted = np.sort(x_axis)
 y_fit = slope * x_sorted + intercept
 
 plt.figure()
-plt.plot(x_axis, log_prob_values, 'o', label='Data points')
-plt.plot(x_sorted, y_fit, '-', label=f'Fitted line (Slope = {slope:.3f})')
+plt.plot(x_axis, log_prob_values, 'o', label='Simulated final probability')
+plt.plot(x_sorted, y_fit, '-', label=f'Fitted line (slope = {slope:.3f})')
 
 mid_idx = len(x_sorted) // 2
 plt.annotate(
@@ -101,8 +74,9 @@ plt.annotate(
     fontweight='bold'
 )
 
-plt.xlabel("1/Ee")
-plt.ylabel("ln(Upper-level probability)")
+plt.title(f"Schwinger exponent from a field sweep\neE = {min(field_values)} to {max(field_values)}, m = {m}, dt = {dt}")
+plt.xlabel("1/eE (units of 1/m²)")
+plt.ylabel("ln(Final upper-level probability)")
 plt.legend()
 plt.grid(True, alpha=0.3)
 plt.show()
@@ -111,5 +85,5 @@ plt.show()
 '''
 The slope of the fitted line is approximately -π, which is consistent with the theoretical prediction for the Schwinger effect.
 The final P follows e^(−πm²/eE), the tunneling exponential.
-This indicates that the probability of pair production decreases exponentially with increasing electric field strength, as expected from quantum electrodynamics.
+This indicates that the probability of pair production increases exponentially with increasing electric field strength, as expected from quantum electrodynamics.
 '''
