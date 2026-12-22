@@ -12,7 +12,13 @@ The mode is treated as a two-level quantum system that starts in the vacuum and 
 - **Single pulse** (`single_pulse.py`): shows how the pulse width changes pair production, and how long pulses approach the constant-field result.
 - **Dynamically assisted Schwinger effect, DASE** (`assisted_pulse.py`): adds a weak, fast pulse to a strong, slow one, and shows that the exponent itself drops, within about 5% of theory.
 
+![Left: ln(Y₂) against 1/eE_s with fits for four values of γ. Right: fitted exponent S₀ against γ, compared with theory.](assets/s0_fitted.png)
+
+*The exponent S₀ stays close to π for a slow weak pulse, then drops once the Keldysh parameter γ passes π/2. Points are fits to the simulation; the black line is theory.*
+
 ## Run
+
+Requires NumPy and Matplotlib.
 
 ```bash
 python constant_field.py
