@@ -33,3 +33,21 @@ def step_matrix(p, m, dt):
     w = np.sqrt(p**2 + m**2)
     h = p * sigma_z + m * sigma_x
     return np.cos(w * dt) * np.eye(2) - 1j * np.sin(w * dt) / w * h
+
+
+# ======================================================================
+# Evolve the vacuum from t_start to t_end, for any momentum function P(t)
+# ======================================================================
+
+def simulate(P, t_start, t_end, m, dt):
+    t = t_start
+    psi = find_psi_lower(P(t), m)          # set ONCE: the vacuum
+    time, prob = [], []
+
+    while t < t_end:
+        psi = step_matrix(P(t + dt/2), m, dt) @ psi   # new psi from old psi
+        t += dt
+        time.append(t)
+        prob.append(np.abs(find_psi_upper(P(t), m) @ psi)**2)
+
+    return time, prob

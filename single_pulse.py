@@ -2,7 +2,7 @@ import math
 import numpy as np
 import matplotlib.pyplot as plt
 
-from two_level import find_psi_lower, find_psi_upper, step_matrix
+from two_level import simulate
 from plot_helpers import label_plot
 
 
@@ -31,28 +31,15 @@ def find_p(eE_const, tau,t):
 
 
 # Evolve the vacuum through the whole pulse
-def simulate(tau, m, eE_const):
-    time, prob_values = [], []
-    t = -10*tau
-    p = find_p(eE_const, tau, t)
-    psi = find_psi_lower(p, m)
-
-    while t < 10*tau:
-        p = find_p(eE_const, tau, t + dt/2)
-        psi = step_matrix(p, m, dt) @ psi
-        t = t + dt
-        p = find_p(eE_const, tau, t)
-        time.append(t)
-        prob_values.append(np.abs(find_psi_upper(p, m) @ psi)**2)
-
-    return time, prob_values
+def simulate_pulse(tau, m, eE_const):
+    return simulate(lambda t: find_p(eE_const, tau, t), -10*tau, 10*tau, m, dt)
 
 
 # Final upper-level probability for each pulse width
 def tau_sweep(tau_values, m, eE_const):
     prob_values = []
     for tau in tau_values:
-        time, prob_trace = simulate(tau, m, eE_const)
+        time, prob_trace = simulate_pulse(tau, m, eE_const)
         prob_values.append(prob_trace[-1])
     return prob_values
 
@@ -61,7 +48,7 @@ def tau_sweep(tau_values, m, eE_const):
 # Plot 1: follow one pulse and plot the upper-level probability over time
 # ======================================================================
 
-time, prob_trace = simulate(tau, m, eE_const)
+time, prob_trace = simulate_pulse(tau, m, eE_const)
 
 title = (
     f"Pair production during a single pulse\n"
@@ -80,6 +67,7 @@ Flat at zero: the pulse has barely started, so ψ follows the lower level. This 
 The spike near t = 0: p passes through 0, where the levels are closest and turning fastest, so ψ lags behind.
 The wiggles: ψ is a mix of both levels, and their phases beat against each other.
 The flat line at the end: the pulse is over and the probability has settled. That height is the chance that this mode made a pair.
+Same behavior as constant field: the pulse is long enough that the field changes slowly, so the result is close to the constant-field value.
 '''
 
 

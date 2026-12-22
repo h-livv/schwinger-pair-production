@@ -2,7 +2,7 @@ import math
 import numpy as np
 import matplotlib.pyplot as plt
 
-from two_level import find_psi_lower, find_psi_upper, step_matrix
+from two_level import simulate
 from plot_helpers import label_plot
 
 
@@ -32,28 +32,15 @@ def find_p(eE_s, tau_s, eta, tau_w,t):
 
 
 # Evolve the vacuum through both pulses
-def simulate(m, eE_s, tau_s, eta, tau_w):
-    time, prob_values = [], []
-    t = -10*tau_s
-    p = find_p(eE_s, tau_s, eta, tau_w, t)
-    psi = find_psi_lower(p, m)
-
-    while t < 10*tau_s:
-        p = find_p(eE_s, tau_s, eta, tau_w, t + dt/2)
-        psi = step_matrix(p, m, dt) @ psi
-        t = t + dt
-        p = find_p(eE_s, tau_s, eta, tau_w, t)
-        time.append(t)
-        prob_values.append(np.abs(find_psi_upper(p, m) @ psi)**2)
-
-    return time, prob_values
+def simulate_pulses(m, eE_s, tau_s, eta, tau_w):
+    return simulate(lambda t: find_p(eE_s, tau_s, eta, tau_w, t), -10*tau_s, 10*tau_s, m, dt)
 
 
 # Final upper-level probability for each γ, with τ_w = m/(γ·eE_s)
 def weak_pulse_sweep(gamma_values, m, eE_s, tau_s, eta, tau_w):
     prob_values = []
     for gamma in gamma_values:
-        time, prob_trace = simulate(m, eE_s, tau_s, eta, m/(gamma*eE_s))
+        time, prob_trace = simulate_pulses(m, eE_s, tau_s, eta, m/(gamma*eE_s))
         prob_values.append(prob_trace[-1])
     return prob_values
 
@@ -62,7 +49,7 @@ def weak_pulse_sweep(gamma_values, m, eE_s, tau_s, eta, tau_w):
 # Plot 1: follow the combined strong + weak pulse and plot the upper-level probability over time
 # ======================================================================
 
-time, prob_trace = simulate(m, eE_s, tau_s, eta, tau_w)
+time, prob_trace = simulate_pulses(m, eE_s, tau_s, eta, tau_w)
 
 title = (
     f"Pair production with strong and weak pulses together\n"
@@ -80,7 +67,7 @@ plt.show()
 # Meaning of this plot:
 '''
 Flat at zero: the levels are far apart and change slowly, so ψ follows the lower level. This is still the vacuum.
-The spike near t = 0: p passes through 0, where the levels are closest and turning fastest, so ψ lags behind. This isn't yet a count of real pairs.
+The spike near t = 0: p passes through 0, where the levels are closest and turning fastest, so ψ lags behind.
 The wiggles: ψ is now a mix of both levels, and their phases beat against each other.
 They are still there at t = 15 because the strong pulse is still on. The final value is read at t = 200, once it is over.
 '''
@@ -92,9 +79,9 @@ They are still there at t = 15 because the strong pulse is still on. The final v
 
 eE_w = eta*eE_s
 
-time_s, prob_s = simulate(m, eE_s, tau_s, 0, tau_w)    # eta = 0 switches the weak pulse off
-time_w, prob_w = simulate(m, eE_w, tau_w, 0, tau_w)    # the weak pulse on its own
-time_b, prob_b = simulate(m, eE_s, tau_s, eta, tau_w)
+time_s, prob_s = simulate_pulses(m, eE_s, tau_s, 0, tau_w)    # eta = 0 switches the weak pulse off
+time_w, prob_w = simulate_pulses(m, eE_w, tau_w, 0, tau_w)    # the weak pulse on its own
+time_b, prob_b = simulate_pulses(m, eE_s, tau_s, eta, tau_w)
 
 fig, (ax_field, ax_prob) = plt.subplots(2, 1, sharex=True, figsize=(8, 8))
 fig.suptitle(
@@ -142,7 +129,7 @@ both_values = weak_pulse_sweep(gamma_values, m, eE_s, tau_s, eta, tau_w)
 weak_values = []
 for gamma in gamma_values:
     tau = m/(gamma*eE_s)
-    time, prob_trace = simulate(m, eE_w, tau, 0, tau)
+    time, prob_trace = simulate_pulses(m, eE_w, tau, 0, tau)
     weak_values.append(prob_trace[-1])
 
 strong_value = prob_s[-1]    # from Plot 2, doesn't depend on γ
@@ -224,7 +211,7 @@ fit_fields = np.array([0.15, 0.175, 0.2, 0.25, 0.3])
 # Strong pulse only: doesn't depend on γ, so run it once per field
 strong_values = []
 for field in fit_fields:
-    time, prob_trace = simulate(m, field, 5/field, 0, tau_w)
+    time, prob_trace = simulate_pulses(m, field, 5/field, 0, tau_w)
     strong_values.append(prob_trace[-1])
 
 # Columns of the fit: ln(Y₂) = -S₀/eE_s + c·ln(1/eE_s) + b
