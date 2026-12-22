@@ -1,36 +1,52 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-from schwinger_core import find_psi_lower, find_psi_upper, step_matrix
+from two_level import find_psi_lower, find_psi_upper, step_matrix
+from plot_helpers import label_plot
+
+
+# ======================================================================
+# Parameters
+# ======================================================================
 
 Ee, m, dt = 0.5, 1, 0.01
 
+
+# ======================================================================
+# Functions
+# ======================================================================
 
 # Evolve the vacuum from p = -40 to p = 40 in a constant field
 def simulate(Ee):
     p_values, prob_values = [], []
     p = -40
     psi = find_psi_lower(p, m)          # set ONCE: the vacuum
+
     while p < 40:
         psi = step_matrix(p + Ee*dt/2, m, dt) @ psi   # new psi from old psi
         p = p + Ee*dt
         p_values.append(p)
         prob_values.append(np.abs(find_psi_upper(p, m) @ psi)**2)
+
     return p_values, prob_values
 
 
+# ======================================================================
 # Plot 1: follow one run and plot the upper-level probability
+# ======================================================================
+
 p_trace, prob_trace = simulate(Ee)
 
-plt.figure()
-plt.plot(p_trace, prob_trace, label=f'Final probability = {prob_trace[-1]:.4f}')
-plt.title(f"Pair production in a constant field\neE = {Ee}, m = {m}, dt = {dt}")
-plt.xlabel("Momentum p (units of m)")
-plt.ylabel("Upper-level probability")
-plt.legend()
-plt.grid(True, alpha=0.3)
-plt.show()
+title = (
+    f"Pair production in a constant field\n"
+    f"eE = {Ee}, m = {m}, dt = {dt}"
+)
 
+fig, ax = plt.subplots()
+ax.plot(p_trace, prob_trace, label=f'Final probability = {prob_trace[-1]:.4f}')
+
+label_plot(ax, "Momentum p (units of m)", "Upper-level probability", title)
+plt.show()
 
 # Meaning of this plot:
 '''
@@ -45,7 +61,10 @@ That difference is the Schwinger effect: the vacuum went in, and something sligh
 '''
 
 
+# ======================================================================
 # Plot 2: sweep over electric field values and compute the upper-level probability
+# ======================================================================
+
 field_values = [0.25, 0.3, 0.4, 0.5, 0.7, 1.0]
 log_prob_values = []
 for Ee in field_values:
@@ -60,12 +79,18 @@ slope, intercept = np.polyfit(x_axis, log_prob_values, 1)
 x_sorted = np.sort(x_axis)
 y_fit = slope * x_sorted + intercept
 
-plt.figure()
-plt.plot(x_axis, log_prob_values, 'o', label='Simulated final probability')
-plt.plot(x_sorted, y_fit, '-', label=f'Fitted line (slope = {slope:.3f})')
+title = (
+    f"Schwinger exponent from a field sweep\n"
+    f"eE = {min(field_values)} to {max(field_values)}, m = {m}, dt = {dt}"
+)
 
+fig, ax = plt.subplots()
+ax.plot(x_axis, log_prob_values, 'o', label='Simulated final probability')
+ax.plot(x_sorted, y_fit, '-', label=f'Fitted line (slope = {slope:.3f})')
+
+# Write the slope next to the line
 mid_idx = len(x_sorted) // 2
-plt.annotate(
+ax.annotate(
     f'Slope = {slope:.3f}',
     xy=(x_sorted[mid_idx], y_fit[mid_idx]),
     xytext=(15, 15),
@@ -74,11 +99,7 @@ plt.annotate(
     fontweight='bold'
 )
 
-plt.title(f"Schwinger exponent from a field sweep\neE = {min(field_values)} to {max(field_values)}, m = {m}, dt = {dt}")
-plt.xlabel("1/eE (units of 1/m²)")
-plt.ylabel("ln(Final upper-level probability)")
-plt.legend()
-plt.grid(True, alpha=0.3)
+label_plot(ax, "1/eE (units of 1/m²)", "ln(Final upper-level probability)", title)
 plt.show()
 
 # Meaning of this plot:
