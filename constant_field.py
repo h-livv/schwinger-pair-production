@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 
 from two_level import simulate
 from plot_helpers import label_plot
+from print_helpers import print_section, print_trace
 
 
 # ======================================================================
@@ -28,6 +29,10 @@ def simulate_constant(Ee):
 # ======================================================================
 
 p_trace, prob_trace = simulate_constant(Ee)
+
+print_section(f"Plot 1: constant field, eE = {Ee}")
+print_trace("Constant field", "p", p_trace, prob_trace)
+print(f"Exact result, exp(−πm²/eE) = {np.exp(-np.pi * m**2 / Ee)}")
 
 title = (
     f"Pair production in a constant field\n"
@@ -70,6 +75,10 @@ x_axis = 1 / np.array(field_values)
 
 # Straight-line fit: the slope is the Schwinger exponent
 slope, intercept = np.polyfit(x_axis, log_prob_values, 1)
+
+print_section("Plot 2: field sweep")
+print(f"Fitted slope = {slope} (theory: −π = {-np.pi})")
+print(f"Fitted intercept = {intercept} (theory: 0)")
 
 x_sorted = np.sort(x_axis)
 y_fit = slope * x_sorted + intercept

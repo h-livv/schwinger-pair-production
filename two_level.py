@@ -51,3 +51,17 @@ def simulate(P, t_start, t_end, m, dt):
         prob.append(np.abs(find_psi_upper(P(t), m) @ psi)**2)
 
     return time, prob
+
+
+# ======================================================================
+# Pairs and energy per unit length, summed over a momentum spectrum
+# ======================================================================
+
+def pair_totals(p_values, n_values, p_gain, m):
+    """p_gain is the momentum gained between t = 0 and the end of the pulse."""
+    dp = p_values[1] - p_values[0]
+    w = np.sqrt((p_values + p_gain)**2 + m**2)
+
+    pairs = np.sum(n_values) * dp / (2*np.pi)
+    energy = np.sum(2 * w * n_values) * dp / (2*np.pi)    # 2w: both particles of the pair
+    return pairs, energy
