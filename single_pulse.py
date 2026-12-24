@@ -2,9 +2,9 @@ import math
 import numpy as np
 import matplotlib.pyplot as plt
 
-from two_level import simulate, pair_totals
-from plot_helpers import label_plot
-from print_helpers import print_section, print_spectrum, print_trace
+from schwinger.two_level import simulate, pair_totals
+from schwinger.plot_helpers import label_plot
+from schwinger.print_helpers import print_section, print_spectrum, print_trace
 
 
 # ======================================================================
@@ -137,6 +137,8 @@ title = (
 fig, ax = plt.subplots()
 ax.plot(p_values, prob_values, 'o-', label=f'Pulse, peak = {max(prob_values):.4f}')
 ax.axhline(prob_const, color='black', linestyle='--', label=f'Constant field, exp(−πm²/eE) = {prob_const:.4f}')
+
+ax.set_ylim(top=1.3*max(prob_values))    # room for the legend
 
 label_plot(ax, "Momentum at pulse peak p₀ (units of m)", "Final upper-level probability", title)
 plt.show()

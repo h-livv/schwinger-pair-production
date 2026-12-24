@@ -2,19 +2,19 @@
 
 A strong enough electric field can pull particle–antiparticle pairs out of empty space. This is the Schwinger effect.
 
-Simulates Schwinger pair production, with and without dynamical assistance, for a single momentum mode of a free Dirac fermion in 1+1D. The electric field is classical, spatially uniform and prescribed: backreaction and particle–particle interactions are neglected.
+This project simulates Schwinger pair production, with and without dynamical assistance, for a free Dirac fermion in 1+1D. The electric field is classical, spatially uniform and prescribed: backreaction and particle–particle interactions are neglected.
 
-The mode is treated as a two-level quantum system that starts in the vacuum and is driven by the field. The probability of ending in the upper level is the probability that the mode produced a pair.
+Each momentum mode is treated as a two-level quantum system that starts in the vacuum and is driven by the field. The probability of ending in the upper level is the probability that the mode produced a pair. Summing over modes gives the pairs and energy produced per unit length.
 
 ## Experiments
 
 - **Constant field** (`constant_field.py`): recovers the Schwinger exponent, with a fitted slope of −3.142 against the predicted −π.
-- **Single pulse** (`single_pulse.py`): shows how the pulse width changes pair production, and how long pulses approach the constant-field result.
-- **Dynamically assisted Schwinger effect, DASE** (`assisted_pulse.py`): adds a weak, fast pulse to a strong, slow one, and shows that the exponent itself drops, within about 5% of theory.
+- **Single pulse** (`single_pulse.py`): shows how pair production depends on pulse width and momentum, and gives the total pairs and energy.
+- **Dynamically assisted Schwinger effect, DASE** (`assisted_pulse.py`): adds a weak, fast pulse to a strong, slow one. The exponent drops, within about 5% of theory, and the weak pulse raises the total number of pairs about 3.4 times.
 
-![Left: ln(Y₂) against 1/eE_s with fits for four values of γ. Right: fitted exponent S₀ against γ, compared with theory.](assets/s0_fitted.png)
+All figures are shown and explained in [PLOTS.md](PLOTS.md), and the image files are in [plots/](plots/).
 
-*The exponent S₀ stays close to π for a slow weak pulse, then drops once the Keldysh parameter γ passes π/2. Points are fits to the simulation; the black line is theory.*
+The code shared by the three scripts is in [schwinger/](schwinger/).
 
 ## Run
 

@@ -1,9 +1,9 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-from two_level import simulate
-from plot_helpers import label_plot
-from print_helpers import print_section, print_trace
+from schwinger.two_level import simulate
+from schwinger.plot_helpers import label_plot
+from schwinger.print_helpers import print_section, print_trace
 
 
 # ======================================================================
