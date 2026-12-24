@@ -1,6 +1,6 @@
 # Plots
 
-All figures from the three simulations. Quantities are in natural units, set by the particle mass m = 1, and the parameters used are in each figure's title.
+All figures from the three continuum simulations. The lattice results are tables, in [LATTICE.md](LATTICE.md). Quantities are in natural units, set by the particle mass m = 1, and the parameters used are in each figure's title.
 
 ## Constant field
 

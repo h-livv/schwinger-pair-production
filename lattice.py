@@ -25,7 +25,7 @@ for i in range(N):
         h[i,i+1] = 0-1j/(2*a)
         h[i+1,i] = 0+1j/(2*a)
 
-# Eigenvalues and eigenvectors of the Hamiltonian - compared to the continuum, these are exactly the two-level energy levels for 4 momenta
+# Eigenvalues and eigenvectors of the Hamiltonian - these are close to the two-level energies ±√(p² + m²), with sin(p*a)/a in place of p
 
 e, v = np.linalg.eigh(h)
 
@@ -43,7 +43,7 @@ print("Vacuum energy:", E0)
 
 
 # How one electron's wavefunction is spread over all the sites - the probability at each site tells us this
-# We notice that the odd sites are nearly full and even sites nearly empty
+# We notice that the odd sites are mostly full (about 82% for a = 0.5) and even sites mostly empty
 # That's literally the dirac sea on a lattice - the negative energy states are filled, and the positive energy states are empty
 # They aren't exactly 1 or 0 because of the hopping term, which mixes the states
 occupation = np.sum(np.abs(filled)**2, axis=1)
@@ -90,41 +90,65 @@ def eE(t):
     """Electric field as a function of time t and width tau."""
     return eE_const/(math.cosh(t/tau)**2)
 
-def step(filled, hamiltonian, eE, t, dt):
-    """Evolve all the electrons from t to t + dt."""
+def step_exact(filled, hamiltonian, eE, t, dt):
+    """Evolve all the electrons from t to t + dt, by diagonalizing the full Hamiltonian. Slow: only used to check split_step."""
     field = eE(t + dt/2)                      # field at the middle of the step
     w, u = np.linalg.eigh(hamiltonian(field))
     return u @ (np.exp(-1j*w*dt)[:, None] * (u.conj().T @ filled))
 
 
-def evolve(filled, hamiltonian, eE, t_start, t_end, dt):
-    """Evolve all the electrons through the whole pulse."""
-    steps = round((t_end - t_start) / dt)
-    for k in range(steps):
-        filled = step(filled, hamiltonian, eE, t_start + k*dt, dt)
-    return filled
+def split_step(filled, U, x, eE, t, dt):
+    """Evolve all the electrons from t to t + dt: half of the field, all of the mass and hopping, half of the field."""
+    # The field is diagonal, so its evolution is one phase per site.
+    # U is the evolution under the mass and hopping, which never change, so it is found only once.
+    phase = np.exp(0.5j * eE(t + dt/2) * x * dt)[:, None]
+    return phase * (U @ (phase * filled))
 
-def energy_gained(N, a, dt):
-    """Send the pulse through a lattice of N sites, and return the energy it adds to the vacuum."""
+
+def energy_gained(N, a, dt, eE, t_end, exact=False):
+    """Send the pulse eE(t), from -t_end to t_end, through a lattice of N sites, and return the energy it adds to the vacuum."""
     h0 = hamiltonian(0, N, a)
     e, v = np.linalg.eigh(h0)
     filled = v[:, :N//2]
     E0 = np.sum(e[:N//2])
 
-    final = evolve(filled, lambda field: hamiltonian(field, N, a), eE, -10*tau, 10*tau, dt)
-    return np.trace(final.conj().T @ h0 @ final).real - E0
+    U = (v * np.exp(-1j*e*dt)) @ v.conj().T
+    x = np.arange(N) * a
+
+    for k in range(round(2*t_end / dt)):
+        t = -t_end + k*dt
+        if exact:
+            filled = step_exact(filled, lambda field: hamiltonian(field, N, a), eE, t, dt)
+        else:
+            filled = split_step(filled, U, x, eE, t, dt)
+
+    return np.sum(filled.conj() * (h0 @ filled)).real - E0
 
 
 def w_l_sweep(N_values, L_values, dt):
     """Energy gained per unit length, W/L, for each lattice of N sites and length L. The spacing is a = L/N."""
-    return np.array([energy_gained(N, L/N, dt) / L for N, L in zip(N_values, L_values)])
+    return np.array([energy_gained(N, L/N, dt, eE, 10*tau) / L for N, L in zip(N_values, L_values)])
 
 
-def continuum_w_l(p_values, dt):
-    """The same W/L in the continuum: the two-level result, summed over momentum."""
-    n_values = [simulate(lambda t: p0 + eE_const*tau*math.tanh(t/tau), -10*tau, 10*tau, m, dt)[1][-1]
-                for p0 in p_values]
-    return pair_totals(p_values, n_values, eE_const*tau, m)[1]
+def continuum_w_l(p_values, dt, momentum, t_end):
+    """The same W/L in the continuum: the two-level result, summed over momentum. momentum(t) is the integral of eE(t)."""
+    n_values = [simulate(lambda t: p0 + momentum(t), -t_end, t_end, m, dt)[1][-1] for p0 in p_values]
+    return pair_totals(p_values, n_values, momentum(t_end), m)[1]
+
+
+def slope(W_short, W_long, L_short, L_long):
+    """Energy per unit length without the ends: W = bulk*L + ends, so the ends cancel in the difference."""
+    return (W_long - W_short) / (L_long - L_short)
+
+
+def combine_spacings(coarse, fine):
+    """Remove the a² error from two results, where fine has half the spacing of coarse."""
+    return (4*fine - coarse) / 3
+
+
+def find_Y2(plus, minus, zero, eta):
+    """The part that grows as η², from runs with +η, −η and no weak pulse."""
+    return (plus + minus - 2*zero) / (2*eta**2)
 
 
 # ======================================================================
@@ -132,7 +156,7 @@ def continuum_w_l(p_values, dt):
 # ======================================================================
 
 print_section(f"One lattice: N = {N}, a = {a}")
-print("Energy gained from the pulse:", energy_gained(N, a, dt))
+print("Energy gained from the pulse:", energy_gained(N, a, dt, eE, 10*tau))
 
 
 # ======================================================================
@@ -141,9 +165,9 @@ print("Energy gained from the pulse:", energy_gained(N, a, dt))
 
 a_values = [0.5, 0.25]
 L_values = np.array([20, 40, 60, 80])
-dt_sweep = 0.05    # changes W/L by only about 0.03% compared to dt = 0.01, and is much faster
+dt_sweep = 0.05    # changes W/L by only about 0.1% compared to dt = 0.01, and is much faster
 
-w_l_cont = continuum_w_l(np.linspace(-6, 6, 49), dt)
+w_l_cont = continuum_w_l(np.linspace(-6, 6, 49), dt, lambda t: eE_const*tau*math.tanh(t/tau), 10*tau)
 
 for a_sweep in a_values:
     N_values = [round(L/a_sweep) for L in L_values]    # must be even, so that half the levels are filled
@@ -160,6 +184,94 @@ for a_sweep in a_values:
 print(f"\nContinuum (two-level): W/L = {w_l_cont}")
 
 
+# ======================================================================
+# Now, DASE on the lattice: a strong, slow pulse assisted by a weak, fast one
+# ======================================================================
 
-# Now, DASE on the lattice
+eE_s, tau_s, eta, tau_w = 0.25, 20, 0.1, 1.6    # same pulses as assisted_pulse.py
 
+# The strong pulse shifts every momentum by 2*eE_s*tau_s = 10. The lattice only has room for pi/a,
+# so a = 0.5 (6.3) is too coarse, and a = 0.25 (12.6) is fine.
+dase_spacings = [0.25, 0.125]
+dase_lengths = [60, 80]    # L = 40 is too short at a = 0.125: its slope to 60 is about 3% low
+dt_dase = 0.05
+
+
+def dase_field(strong, weak):
+    """The field eE(t) of both pulses. strong and weak switch a pulse on (1), off (0) or flip it (-1)."""
+    return lambda t: strong*eE_s/(math.cosh(t/tau_s)**2) + weak*eta*eE_s/(math.cosh(t/tau_w)**2)
+
+
+def dase_momentum(strong, weak):
+    """The momentum gained since t = 0: the integral of dase_field."""
+    return lambda t: strong*eE_s*tau_s*math.tanh(t/tau_s) + weak*eta*eE_s*tau_w*math.tanh(t/tau_w)
+
+
+# Name: strong, weak, end time
+pulses = {
+    "Strong only": (1, 0, 10*tau_s),
+    "Weak only": (0, 1, 10*tau_w),
+    "Both": (1, 1, 10*tau_s),
+    "Both, weak flipped": (1, -1, 10*tau_s),
+}
+
+
+# ======================================================================
+# Check: the split step against diagonalizing the full Hamiltonian at every step
+# ======================================================================
+
+print_section("Check: split step against exact diagonalization")
+
+W_split = energy_gained(80, 0.25, dt_sweep, eE, 10*tau)
+W_exact = energy_gained(80, 0.25, dt_sweep, eE, 10*tau, exact=True)
+print(f"Single pulse, N = 80, a = 0.25: split = {W_split:.8g}, exact = {W_exact:.8g}, {100*(W_split/W_exact - 1):+.3f}%")
+
+for name, (strong, weak, t_end) in pulses.items():
+    W_split = energy_gained(80, 0.25, dt_dase, dase_field(strong, weak), t_end)
+    W_exact = energy_gained(80, 0.25, dt_dase, dase_field(strong, weak), t_end, exact=True)
+    print(f"{name}, N = 80, a = 0.25: split = {W_split:.8g}, exact = {W_exact:.8g}, {100*(W_split/W_exact - 1):+.3f}%")
+
+
+# ======================================================================
+# DASE: W for every pulse, length and spacing
+# ======================================================================
+
+slopes = {}    # slopes[name] = [slope at a = 0.25, slope at a = 0.125]
+
+for name, (strong, weak, t_end) in pulses.items():
+    print_section(f"DASE lattice runs: {name}")
+    slopes[name] = []
+    for a_dase in dase_spacings:
+        W_values = [energy_gained(round(L/a_dase), a_dase, dt_dase, dase_field(strong, weak), t_end) for L in dase_lengths]
+        slopes[name].append(slope(*W_values, *dase_lengths))
+        for L, W in zip(dase_lengths, W_values):
+            print(f"a = {a_dase}, N = {round(L/a_dase)}, L = {L}: W = {W:.8g}, W/L = {W/L:.8g}", flush=True)
+
+
+# ======================================================================
+# DASE: W per unit length and Y₂, lattice against continuum
+# ======================================================================
+
+p_values = np.linspace(-6, 6, 121)    # same momenta as assisted_pulse.py
+
+
+def print_comparison(name, coarse, fine, cont):
+    """Print the lattice slopes, the two spacings combined, and the continuum value."""
+    combined = combine_spacings(coarse, fine)
+    print(f"{name}:")
+    for label, value in [("a = 0.25", coarse), ("a = 0.125", fine), ("combined, a → 0", combined)]:
+        print(f"  Lattice, {label:<16} = {value:.6g}  ({100*(value/cont - 1):+.2f}%)")
+    print(f"  Continuum                 = {cont:.6g}")
+
+
+continuum = {name: continuum_w_l(p_values, dt_dase, dase_momentum(strong, weak), t_end)
+             for name, (strong, weak, t_end) in pulses.items()}
+
+print_section("DASE: W per unit length, from the slopes")
+for name in pulses:
+    print_comparison(name, *slopes[name], continuum[name])
+
+print_section("DASE: Y₂ from the energy per unit length")
+Y2_lattice = [find_Y2(slopes["Both"][i], slopes["Both, weak flipped"][i], slopes["Strong only"][i], eta) for i in range(2)]
+Y2_continuum = find_Y2(continuum["Both"], continuum["Both, weak flipped"], continuum["Strong only"], eta)
+print_comparison("Y₂", *Y2_lattice, Y2_continuum)
