@@ -1,25 +1,20 @@
 # Schwinger Pair Production
 
-A strong enough electric field can pull particle–antiparticle pairs out of empty space. This is the Schwinger effect.
+A strong electric field can pull particle–antiparticle pairs out of the vacuum: the Schwinger effect. This project simulates it for a Dirac fermion in 1+1D, with and without dynamical assistance (DASE: adding a weak, fast pulse), and is now being extended to interacting particles.
 
-This project simulates Schwinger pair production, with and without dynamical assistance, for a free Dirac fermion in 1+1D. The electric field is classical, spatially uniform and prescribed: backreaction and particle–particle interactions are neglected.
-
-Each momentum mode is treated as a two-level quantum system that starts in the vacuum and is driven by the field. The probability of ending in the upper level is the probability that the mode produced a pair. Summing over modes gives the pairs and energy produced per unit length.
-
-The same physics is then simulated on a lattice, where the electrons hop between sites (Kogut–Susskind staggered fermions), and compared with this continuum result.
+- **Continuum:** free fermions in a prescribed, uniform field, with no backreaction. Each momentum mode is a two-level system driven from the vacuum. Its final upper-level probability is the pair probability; summing over modes gives pairs and energy per unit length.
+- **Lattice:** the same free fermions and prescribed field, with electrons hopping between sites (Kogut–Susskind staggered fermions), compared with the continuum.
+- **Interacting lattice:** the charges now make their own electric field (Gauss's law), which costs energy on each link, so interactions and backreaction are included. So far: energy levels in a constant applied field, for a few sites. Time-dependent pulses are next.
 
 ## Experiments
 
-- **Constant field** (`constant_field.py`): recovers the Schwinger exponent, with a fitted slope of −3.142 against the predicted −π.
-- **Single pulse** (`single_pulse.py`): shows how pair production depends on pulse width and momentum, and gives the total pairs and energy.
-- **Dynamically assisted Schwinger effect, DASE** (`assisted_pulse.py`): adds a weak, fast pulse to a strong, slow one. The exponent drops, within about 5% of theory, and the weak pulse raises the total number of pairs about 3.4 times.
-- **Lattice** (`lattice.py`): repeats the single pulse and DASE on a lattice. With the edge and spacing errors removed, the DASE energy is within 0.6% of the continuum, and its second-order response to the weak pulse, Y₂, within 0.7%.
+- **Constant field** (`constant_field.py`): fitted Schwinger exponent slope −3.142, against −π.
+- **Single pulse** (`single_pulse.py`): pair production against pulse width and momentum; total pairs and energy.
+- **DASE** (`assisted_pulse.py`): a weak, fast pulse added to a strong, slow one lowers the exponent (within about 5% of theory) and raises total pairs about 3.4 times.
+- **Lattice** (`lattice.py`): single pulse and DASE on a lattice. With edge and spacing errors removed, the DASE energy is within 0.6% of the continuum, and Y₂ (second-order response to the weak pulse) within 0.7%.
+- **Interacting lattice** (`interaction_exact.py`): exact diagonalization over all arrangements of N/2 electrons on N sites, with field energy (g²a/2)·Σ L². Worked by hand for 4 sites, then any N, then a constant applied field. As g → 0 it recovers the free lattice: cheapest excitation 2.57660 at g = 0.01, against 2.57657.
 
-All figures are shown and explained in [PLOTS.md](PLOTS.md), and the image files are in [plots/](plots/).
-
-The lattice runs, method and checks are in [LATTICE.md](LATTICE.md).
-
-The code shared by the scripts is in [schwinger/](schwinger/).
+Figures: [PLOTS.md](PLOTS.md) ([plots/](plots/)). Lattice method and checks: [LATTICE.md](LATTICE.md). Shared code: [schwinger/](schwinger/).
 
 ## Run
 
@@ -27,12 +22,10 @@ Requires NumPy and Matplotlib.
 
 ```bash
 python constant_field.py
-
 python single_pulse.py
-
 python assisted_pulse.py
-
-python lattice.py    # takes about 6 minutes
+python lattice.py            # about 6 minutes
+python interaction_exact.py
 ```
 
 ## References
@@ -57,3 +50,10 @@ python lattice.py    # takes about 6 minutes
 
 **Numerical method**
 - S. Blanes, F. Casas, J. A. Oteo, and J. Ros, "The Magnus expansion and some of its applications," *Phys. Rep.* **470**, 151 (2009). [arXiv:0810.5488](https://arxiv.org/abs/0810.5488)
+
+**Interacting lattice (Schwinger model)**
+- T. Banks, L. Susskind, and J. Kogut, "Strong-coupling calculations of lattice gauge theories: (1+1)-dimensional exercises," *Phys. Rev. D* **13**, 1043 (1976). [doi:10.1103/PhysRevD.13.1043](https://doi.org/10.1103/PhysRevD.13.1043)
+- S. Coleman, "More about the massive Schwinger model," *Ann. Phys.* **101**, 239 (1976).
+- T. Byrnes, P. Sriganesh, R. J. Bursill, and C. J. Hamer, "Density matrix renormalisation group approach to the massive Schwinger model," *Phys. Rev. D* **66**, 013002 (2002). [arXiv:hep-lat/0202014](https://arxiv.org/abs/hep-lat/0202014)
+- M. C. Bañuls, K. Cichy, J. I. Cirac, and K. Jansen, "The mass spectrum of the Schwinger model with matrix product states" (2013). [arXiv:1305.3765](https://arxiv.org/abs/1305.3765)
+- H. Chen, L. Cheng, and X. Guo, "Digital quantum simulation of nonequilibrium dynamics in the Schwinger model under a strong external electric field" (2026). [arXiv:2607.02894](https://arxiv.org/abs/2607.02894)
