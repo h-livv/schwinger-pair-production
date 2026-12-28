@@ -208,7 +208,7 @@ which are exactly the eigenvalues with no field
 # Now with an external field
 
 
-def diagonal_energy(config, N, a, m, g, eps):
+def diagonal_energy_with_field(config, N, a, m, g, eps):
 
     state = np.zeros(N, dtype=int)
     state[list(config)] = 1
@@ -241,13 +241,13 @@ def diagonal_energy(config, N, a, m, g, eps):
 
     return mass_energy + g**2 * a / 2 * np.sum(field**2)
 
-def build_H(N, a, m, g, eps):
+def build_H_with_field(N, a, m, g, eps):
     configs = configurations(N)
     index = {c: i for i, c in enumerate(configs)}     # arrangement -> its row number
     H = np.zeros((len(configs), len(configs)), dtype=complex)
 
     for j, c in enumerate(configs):
-        H[j, j] = diagonal_energy(c, N, a, m, g, eps)
+        H[j, j] = diagonal_energy_with_field(c, N, a, m, g, eps)
         hop_configs, entries = hops(c, N, a)
         for hop_c, entry in zip(hop_configs, entries):
             i = index[hop_c]
@@ -255,21 +255,47 @@ def build_H(N, a, m, g, eps):
 
     return H
 
-'''g = 1
+'''
+a = 1
+g = 1
 eps = 0
 
 print("With external field:")
-H = build_H(N, a, m, g, eps)
+H = build_H_with_field(N, a, m, g, eps)
 print(np.linalg.eigvalsh(H))
 
 [-2.27656459  0.39469056  0.5         0.67009286  1.39100517  3.320776  ]'''
 
-a = 0.5
+'''a = 0.5
 g = 0.5
 eps = 1.5
 
 print("With external field:")
-H = build_H(N, a, m, g, eps)
+H = build_H_with_field(N, a, m, g, eps)
 print(np.linalg.eigvalsh(H))
 
-# [-2.61092648  0.03795808  0.671875    0.72433558  1.36705255  3.96595527]
+[-2.61092648  0.03795808  0.671875    0.72433558  1.36705255  3.96595527]'''
+
+
+# Now we compare this constant field code with the free fermion code as g shrinks. They both should agree
+# Why not g=0? Then that would just eliminate the interactions completely.
+
+a = 0.5
+m = 1
+eE = 0.375
+
+free_h = hamiltonian(eE, N, a, m)
+free_eig = np.linalg.eigvalsh(free_h)
+
+cheapest_excitation_free = free_eig[N//2] - free_eig[N//2 - 1]
+
+g_values = [0.5, 0.1, 0.01]
+
+for g in g_values:
+    eps = eE / g**2
+    print(f"g={g}, eps={eps}")
+    interacting_H = build_H_with_field(N, a, m, g, eps)
+    interacting_eig = np.linalg.eigvalsh(interacting_H)
+    cheapest_excitation_interacting = interacting_eig[1] - interacting_eig[0]
+    print(f"Cheapest excitation (free): {cheapest_excitation_free}")
+    print(f"Cheapest excitation (interacting): {cheapest_excitation_interacting}")
