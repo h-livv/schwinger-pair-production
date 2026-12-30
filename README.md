@@ -1,31 +1,41 @@
 # Schwinger Pair Production
 
-A strong electric field can pull particle–antiparticle pairs out of the vacuum: the Schwinger effect. This project simulates it for a Dirac fermion in 1+1D, with and without dynamical assistance (DASE: adding a weak, fast pulse), and is now being extended to interacting particles.
+A strong electric field can pull particle–antiparticle pairs out of the vacuum: the Schwinger effect. This project simulates it for a Dirac fermion in 1+1D, with and without dynamical assistance (DASE: adding a weak, fast pulse), for free and for interacting particles.
 
 - **Continuum:** free fermions in a prescribed, uniform field, with no backreaction. Each momentum mode is a two-level system driven from the vacuum. Its final upper-level probability is the pair probability; summing over modes gives pairs and energy per unit length.
 - **Lattice:** the same free fermions and prescribed field, with electrons hopping between sites (Kogut–Susskind staggered fermions), compared with the continuum.
-- **Interacting lattice:** the charges now make their own electric field (Gauss's law), which costs energy on each link, so interactions and backreaction are included. So far: energy levels in a constant applied field, for a few sites. Time-dependent pulses are next.
+- **Interacting lattice:** the charges now make their own electric field (Gauss's law), which costs energy on each link, so interactions and backreaction are included. Solved by exact diagonalization, in constant fields and pulses, on chains of up to 12 sites.
 
 ## Experiments
 
-- **Constant field** (`constant_field.py`): fitted Schwinger exponent slope −3.142, against −π.
-- **Single pulse** (`single_pulse.py`): pair production against pulse width and momentum; total pairs and energy.
-- **DASE** (`assisted_pulse.py`): a weak, fast pulse added to a strong, slow one lowers the exponent (within about 5% of theory) and raises total pairs about 3.4 times.
-- **Lattice** (`lattice.py`): single pulse and DASE on a lattice. With edge and spacing errors removed, the DASE energy is within 0.6% of the continuum, and Y₂ (second-order response to the weak pulse) within 0.7%.
-- **Interacting lattice** (`interaction_exact.py`): exact diagonalization over all arrangements of N/2 electrons on N sites, with field energy (g²a/2)·Σ L². Worked by hand for 4 sites, then any N, then a constant applied field. As g → 0 it recovers the free lattice: cheapest excitation 2.57660 at g = 0.01, against 2.57657.
+- **Constant field** (`continuum/constant_field.py`): fitted Schwinger exponent slope −3.142, against −π.
+- **Single pulse** (`continuum/single_pulse.py`): pair production against pulse width and momentum; total pairs and energy.
+- **DASE** (`continuum/dase.py`): a weak, fast pulse added to a strong, slow one lowers the exponent (within about 5% of theory) and raises total pairs about 3.4 times.
+- **Free lattice** (`lattice/free.py`): single pulse and DASE on a lattice. With edge and spacing errors removed, the DASE energy is within 0.6% of the continuum, and Y₂ (second-order response to the weak pulse) within 0.7%.
+- **Interacting lattice, constant field** (`lattice/exact_constant_field.py`): exact diagonalization over all arrangements of N/2 electrons on N sites, with field energy (g²a/2)·Σ L². Worked by hand for 4 sites, then any N, then a constant applied field. As g → 0 it recovers the free lattice: cheapest excitation 2.57660 at g = 0.01, against 2.57657.
+- **Interacting lattice, threshold** (`lattice/exact_single_pulse.py`): on a long chain, pairs become favourable once the background field ε passes ½. The full Hamiltonian gives 0.494, and −0.005 with the pair's own field switched off. Also holds the single-pulse functions.
+- **Interacting lattice, DASE** (`lattice/exact_dase.py`): on 12 sites, the strong and weak pulses together give 1.28 times the energy of the two separate runs at g = 0, and 1.71 times at g = 1. The chain is too short for these to be continuum values.
 
-Figures: [PLOTS.md](PLOTS.md) ([plots/](plots/)). Lattice method and checks: [LATTICE.md](LATTICE.md). Shared code: [schwinger/](schwinger/).
+Results, figures and checks:
+
+- [continuum/CONTINUUM.md](continuum/CONTINUUM.md)
+- [lattice/FREE_LATTICE.md](lattice/FREE_LATTICE.md)
+- [lattice/INTERACTING_LATTICE.md](lattice/INTERACTING_LATTICE.md)
+
+Figures are in [plots/](plots/) and shared code in [schwinger/](schwinger/).
 
 ## Run
 
 Requires NumPy and Matplotlib.
 
 ```bash
-python constant_field.py
-python single_pulse.py
-python assisted_pulse.py
-python lattice.py            # about 6 minutes
-python interaction_exact.py
+python continuum/constant_field.py
+python continuum/single_pulse.py
+python continuum/dase.py
+python lattice/free.py               # about 6 minutes
+python lattice/exact_constant_field.py
+python lattice/exact_single_pulse.py
+python lattice/exact_dase.py
 ```
 
 ## References

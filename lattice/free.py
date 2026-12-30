@@ -1,6 +1,9 @@
+import sys
+from pathlib import Path
 import math
 import numpy as np
 
+sys.path.append(str(Path(__file__).parents[1]))    # the repo folder, so that schwinger/ is found
 from schwinger.two_level import simulate, pair_totals
 from schwinger.print_helpers import print_section, print_table
 
@@ -188,7 +191,7 @@ print(f"\nContinuum (two-level): W/L = {w_l_cont}")
 # Now, DASE on the lattice: a strong, slow pulse assisted by a weak, fast one
 # ======================================================================
 
-eE_s, tau_s, eta, tau_w = 0.25, 20, 0.1, 1.6    # same pulses as assisted_pulse.py
+eE_s, tau_s, eta, tau_w = 0.25, 20, 0.1, 1.6    # same pulses as continuum/dase.py
 
 # The strong pulse shifts every momentum by 2*eE_s*tau_s = 10. The lattice only has room for pi/a,
 # so a = 0.5 (6.3) is too coarse, and a = 0.25 (12.6) is fine.
@@ -252,7 +255,7 @@ for name, (strong, weak, t_end) in pulses.items():
 # DASE: W per unit length and Y₂, lattice against continuum
 # ======================================================================
 
-p_values = np.linspace(-6, 6, 121)    # same momenta as assisted_pulse.py
+p_values = np.linspace(-6, 6, 121)    # same momenta as continuum/dase.py
 
 
 def print_comparison(name, coarse, fine, cont):

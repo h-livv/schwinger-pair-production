@@ -1,7 +1,10 @@
+import sys
+from pathlib import Path
 import math
 import numpy as np
 import matplotlib.pyplot as plt
 
+sys.path.append(str(Path(__file__).parents[1]))    # the repo folder, so that schwinger/ is found
 from schwinger.two_level import simulate, pair_totals
 from schwinger.plot_helpers import label_plot
 from schwinger.print_helpers import print_section, print_spectrum, print_trace

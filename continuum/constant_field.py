@@ -1,6 +1,9 @@
+import sys
+from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 
+sys.path.append(str(Path(__file__).parents[1]))    # the repo folder, so that schwinger/ is found
 from schwinger.two_level import simulate
 from schwinger.plot_helpers import label_plot
 from schwinger.print_helpers import print_section, print_trace

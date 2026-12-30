@@ -1,10 +1,10 @@
 # Lattice results
 
-Every lattice run so far, how the numbers were combined, and how they compare with the continuum (the two-level code). The code is in [lattice.py](lattice.py), which takes about 6 minutes to run.
+Every lattice run so far, how the numbers were combined, and how they compare with the continuum (the two-level code). The code is in [lattice/free.py](free.py), which takes about 6 minutes to run.
 
 ## Result
 
-DASE, strong and weak pulses from `assisted_pulse.py`: eE_s = 0.25, τ_s = 20, η = 0.1, τ_w = 1.6.
+DASE, strong and weak pulses from `continuum/dase.py`: eE_s = 0.25, τ_s = 20, η = 0.1, τ_w = 1.6.
 
 | Per unit length | Lattice, a = 0.25 | Lattice, a = 0.125 | Lattice, combined (a → 0) | Continuum | Combined vs continuum |
 |---|---|---|---|---|---|
@@ -16,7 +16,7 @@ DASE, strong and weak pulses from `assisted_pulse.py`: eE_s = 0.25, τ_s = 20, �
 
 Adding the weak pulse multiplies the strong pulse's energy by 3.43, on the lattice and in the continuum.
 
-This Y₂ comes from the energy. The 2.65 × 10⁻⁴ in [PLOTS.md](PLOTS.md) comes from the number of pairs, so the two are not comparable.
+This Y₂ comes from the energy. The 2.65 × 10⁻⁴ in [CONTINUUM.md](../continuum/CONTINUUM.md) comes from the number of pairs, so the two are not comparable.
 
 ## Units
 
@@ -42,7 +42,7 @@ Y₂, combined: (5.34492e-5 + 3.16346e-5 − 2 × 1.55969e-5) / (2 × 0.1²) = 2
 
 ## DASE runs
 
-Split step, dt = 0.05. The result uses L = 60 and 80. L = 40 was run earlier, and `lattice.py` no longer repeats it.
+Split step, dt = 0.05. The result uses L = 60 and 80. L = 40 was run earlier, and `lattice/free.py` no longer repeats it.
 
 | Pulse | a | N | L | W | W/L |
 |---|---|---|---|---|---|
@@ -73,7 +73,7 @@ Split step, dt = 0.05. The result uses L = 60 and 80. L = 40 was run earlier, an
 
 ### Other sizes
 
-Runs at other sizes, split step, dt = 0.05. They are not used in the result, and `lattice.py` does not repeat them. To do so, change `dase_lengths` and `dase_spacings`.
+Runs at other sizes, split step, dt = 0.05. They are not used in the result, and `lattice/free.py` does not repeat them. To do so, change `dase_lengths` and `dase_spacings`.
 
 | a | N | L | W, strong | W, weak | W, both | W, weak flipped |
 |---|---|---|---|---|---|---|
