@@ -12,11 +12,9 @@ DASE on N = 12 sites, a = 0.5: eE_s = 1, τ_s = 2, η = 0.1, τ_w = 0.5, so γ =
 | W, weak only | 0.00249423 | 0.00232612 | 0.00189055 |
 | W, both | 0.222999 | 0.156247 | 0.0426581 |
 | W, both, weak flipped | 0.131231 | 0.0813353 | 0.0119964 |
-| **Both / (strong only + weak only)** | **1.28** | **1.35** | **1.71** |
-| Both − (strong only + weak only) | 0.0488 | 0.0405 | 0.0178 |
 | **Y₂ (from energy)** | **0.537** | **0.533** | **0.431** |
 
-The interaction lowers the energy gained from every pulse, and the strong pulse's most of all. So the relative gain from adding the weak pulse grows with g, while the extra energy itself shrinks.
+The interaction lowers the energy gained from every pulse, and Y₂, the second-order response to the weak pulse, falls with g.
 
 ## Units
 
@@ -47,7 +45,7 @@ As g → 0 with eE = g²ε held fixed, the cheapest excitation should return to 
 
 ## The ε = ½ threshold
 
-From [lattice/exact_single_pulse.py](exact_single_pulse.py).
+From [lattice/exact_threshold.py](exact_threshold.py).
 
 A pair d links apart turns the field between its charges from ε into ε − 1. That saves field energy only if ε > ½, and the saving must also pay for the pair's mass, 2m. Without hopping, the two lowest levels therefore meet at
 
@@ -68,7 +66,11 @@ With hopping included (m = 2, a = 1, g = 1), this is the ε where the lowest two
 
 The intercepts are close to the expected ½ and 0. The slopes are above the no-hopping value of 4.
 
+![The ε = ½ threshold](../plots/lattice/exact_threshold/threshold.png)
+
 ## Single pulse
+
+From [lattice/exact_single_pulse.py](exact_single_pulse.py).
 
 eE = 0.5, τ = 2, N = 8, a = 0.5, dt = 0.01.
 
@@ -91,6 +93,18 @@ From [lattice/exact_dase.py](exact_dase.py). The strong pulse shifts the momentu
 W during the pulses, for each g. It peaks while the field is on, then settles at the final value once the pulses are over.
 
 ![Energy over time](../plots/lattice/exact_dase/energy_over_time.png)
+
+### Gain from adding the weak pulse
+
+The weak pulse points the same way as the strong one, so it also raises the peak field by 10%. The flipped run separates that part, (W₊ − W₋)/2, which reverses with the weak pulse. Y₂ leaves it out.
+
+| | g = 0 | g = 0.5 | g = 1 |
+|---|---|---|---|
+| Gain, both − strong only | 0.0513 | 0.0428 | 0.0196 |
+| Part that reverses when the weak pulse is flipped | 90% | 88% | 78% |
+| Both / (strong only + weak only) | 1.28 | 1.35 | 1.71 |
+
+The last row grows with g, but it is mostly the higher peak field, so it does not show that the interaction boosts the assistance.
 
 ### Weak pulse speed
 

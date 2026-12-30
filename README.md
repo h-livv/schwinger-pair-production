@@ -13,8 +13,8 @@ A strong electric field can pull particle–antiparticle pairs out of the vacuum
 - **DASE** (`continuum/dase.py`): a weak, fast pulse added to a strong, slow one lowers the exponent (within about 5% of theory) and raises total pairs about 3.4 times.
 - **Free lattice** (`lattice/free.py`): single pulse and DASE on a lattice. With edge and spacing errors removed, the DASE energy is within 0.6% of the continuum, and Y₂ (second-order response to the weak pulse) within 0.7%.
 - **Interacting lattice, constant field** (`lattice/exact_constant_field.py`): exact diagonalization over all arrangements of N/2 electrons on N sites, with field energy (g²a/2)·Σ L². Worked by hand for 4 sites, then any N, then a constant applied field. As g → 0 it recovers the free lattice: cheapest excitation 2.57660 at g = 0.01, against 2.57657.
-- **Interacting lattice, threshold** (`lattice/exact_single_pulse.py`): on a long chain, pairs become favourable once the background field ε passes ½. The full Hamiltonian gives 0.494, and −0.005 with the pair's own field switched off. Also holds the single-pulse functions.
-- **Interacting lattice, DASE** (`lattice/exact_dase.py`): on 12 sites, the strong and weak pulses together give 1.28 times the energy of the two separate runs at g = 0, and 1.71 times at g = 1. The chain is too short for these to be continuum values.
+- **Interacting lattice, threshold** (`lattice/exact_threshold.py`): on a long chain, pairs become favourable once the background field ε passes ½. The full Hamiltonian gives 0.494, and −0.005 with the pair's own field switched off.
+- **Interacting lattice, DASE** (`lattice/exact_dase.py`): on 12 sites, the interaction lowers the energy gained from every pulse, and the second-order response Y₂ falls from 0.537 at g = 0 to 0.431 at g = 1. The chain is too short for these to be continuum values.
 
 Results, figures and checks:
 
@@ -35,6 +35,7 @@ python continuum/dase.py
 python lattice/free.py               # about 6 minutes
 python lattice/exact_constant_field.py
 python lattice/exact_single_pulse.py
+python lattice/exact_threshold.py
 python lattice/exact_dase.py
 ```
 
