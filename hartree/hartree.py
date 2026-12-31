@@ -1,5 +1,3 @@
-from cmath import phase
-
 import numpy as np
 
 def average_field(filled):
@@ -168,10 +166,10 @@ def make_pulse(strong, weak):
         return eE_s * (strong / np.cosh(t/tau_s)**2 + weak * eta / np.cosh(t/tau_w)**2)
     return eE
 
-eE_strong = make_pulse(eE_s, 0)
-eE_weak = make_pulse(0, eE_s)
-eE_both = make_pulse(eE_s, eE_s)
-eE_both_weak_flipped = make_pulse(eE_s, -eE_s)
+eE_strong = make_pulse(1, 0)
+eE_weak = make_pulse(0, 1)
+eE_both = make_pulse(1,1)
+eE_both_weak_flipped = make_pulse(1, -1)
 
 
 for g in [0, 0.5, 1]:
