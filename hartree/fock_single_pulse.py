@@ -4,9 +4,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 sys.path.append(str(Path(__file__).parents[1]))    # the repo folder, so that schwinger/ is found
-from lattice.exact_single_pulse import step as exact_step
-from schwinger.interacting_lattice import build_H, sum_L
-from schwinger.mean_field import fock_energy, fock_step, fock_vacuum, hamiltonian
+from schwinger.interacting_lattice import exact_energy_over_time
+from schwinger.mean_field import fock_energy_over_time
 from schwinger.plot_helpers import label_plot
 from schwinger.print_helpers import print_section
 
@@ -36,45 +35,6 @@ def no_pulse(t):
 
 
 # ======================================================================
-# Energy above the vacuum over time, without the applied field's share
-# ======================================================================
-
-def fock_energy_over_time(N, a, m, g, eE, dt, t_end):
-    """Hartree-Fock. Returns the times and the energy at each one."""
-    h0 = hamiltonian(0, N, a, m)
-    x = np.arange(N) * a
-    filled = fock_vacuum(h0, g, a)
-    E0 = fock_energy(filled, h0, g, a)
-
-    times, W = [-t_end], [0]
-    for k in range(round(2*t_end / dt)):
-        t = -t_end + k*dt
-        filled = fock_step(filled, h0, x, eE(t + dt/2), g, a, dt)
-        times.append(t + dt)
-        W.append(fock_energy(filled, h0, g, a) - E0)
-
-    assert np.allclose(filled.conj().T @ filled, np.eye(N//2), atol=1e-8), "the orbitals are no longer orthonormal"
-    return np.array(times), np.array(W)
-
-
-def exact_energy_over_time(N, a, m, g, eE, dt, t_end):
-    """Exact diagonalization, for reference. Returns the energy at the same times."""
-    H0 = build_H(N, a, m, g)
-    S = sum_L(N)
-    e, v = np.linalg.eigh(H0)
-    U = (v * np.exp(-1j*e*dt)) @ v.conj().T
-    psi = v[:, 0]                                  # the vacuum
-
-    W = [0]
-    for k in range(round(2*t_end / dt)):
-        t = -t_end + k*dt
-        psi = exact_step(psi, U, S, eE, t, dt, a)
-        W.append((psi.conj() @ H0 @ psi).real - e[0])
-
-    return np.array(W)
-
-
-# ======================================================================
 # Run everything
 # ======================================================================
 
@@ -90,7 +50,7 @@ W_fock, W_exact = {}, {}
 print_section(f"Energy gained: {setup}")
 for name, (g, eE) in runs.items():
     times, W_fock[name] = fock_energy_over_time(N, a, m, g, eE, dt, t_end)
-    W_exact[name] = exact_energy_over_time(N, a, m, g, eE, dt, t_end)
+    times, W_exact[name] = exact_energy_over_time(N, a, m, g, eE, dt, t_end)
     print(f"{name}: Hartree-Fock = {W_fock[name][-1]:.6g}, exact = {W_exact[name][-1]:.6g}")
 
 

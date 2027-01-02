@@ -41,6 +41,10 @@ def hartree_potential(L, g, a):
     return np.array([g**2 * a * np.sum(L[site:]) for site in range(len(L) + 1)])
 
 
+def hartree_hamiltonian(filled, h0, g, a):
+    return h0 + np.diag(hartree_potential(average_field(filled), g, a))
+
+
 def hartree_energy(filled, h0, g, a):
     mass_and_hopping = np.sum(filled.conj() * (h0 @ filled)).real
     return mass_and_hopping + 0.5 * g**2 * a * np.sum(average_field(filled)**2)
@@ -71,8 +75,7 @@ def exchange_potential(filled, g, a):
 # ======================================================================
 
 def fock_hamiltonian(filled, h0, g, a):
-    V = hartree_potential(average_field(filled), g, a)
-    return h0 + np.diag(V) + exchange_potential(filled, g, a)
+    return hartree_hamiltonian(filled, h0, g, a) + exchange_potential(filled, g, a)
 
 
 def fock_energy(filled, h0, g, a):
@@ -116,7 +119,7 @@ def fock_vacuum(h0, g, a):
 
 
 # ======================================================================
-# Hartree-Fock evolution over one time step dt
+# Evolution over one time step dt
 # ======================================================================
 
 def evolve(H, filled, dt):
@@ -124,10 +127,40 @@ def evolve(H, filled, dt):
     return v @ (np.exp(-1j*e*dt)[:, None] * (v.conj().T @ filled))
 
 
-def fock_step(filled, h0, x, eE_mid, g, a, dt):
+def mean_field_step(find_H, filled, h0, x, eE_mid, g, a, dt):
     """Trial step with H at the start, then the real step with the average of H at both ends."""
     h = h0 - np.diag(eE_mid * x)                   # eE at the middle of the step
-    H_start = fock_hamiltonian(filled, h, g, a)
+    H_start = find_H(filled, h, g, a)
     trial = evolve(H_start, filled, dt)
-    H_end = fock_hamiltonian(trial, h, g, a)
+    H_end = find_H(trial, h, g, a)
     return evolve((H_start + H_end) / 2, filled, dt)    # from filled, not trial
+
+
+# ======================================================================
+# Energy above the vacuum over time, without the applied field's share
+# ======================================================================
+
+def energy_over_time(find_H, find_vacuum, find_energy, N, a, m, g, eE, dt, t_end):
+    """Send the pulse eE(t) through the lattice. Returns the times and the energy at each one."""
+    h0 = hamiltonian(0, N, a, m)
+    x = np.arange(N) * a
+    filled = find_vacuum(h0, g, a)
+    E0 = find_energy(filled, h0, g, a)
+
+    times, W = [-t_end], [0]
+    for k in range(round(2*t_end / dt)):
+        t = -t_end + k*dt
+        filled = mean_field_step(find_H, filled, h0, x, eE(t + dt/2), g, a, dt)
+        times.append(t + dt)
+        W.append(find_energy(filled, h0, g, a) - E0)
+
+    assert np.allclose(filled.conj().T @ filled, np.eye(N//2), atol=1e-8), "the orbitals are no longer orthonormal"
+    return np.array(times), np.array(W)
+
+
+def hartree_energy_over_time(N, a, m, g, eE, dt, t_end):
+    return energy_over_time(hartree_hamiltonian, hartree_vacuum, hartree_energy, N, a, m, g, eE, dt, t_end)
+
+
+def fock_energy_over_time(N, a, m, g, eE, dt, t_end):
+    return energy_over_time(fock_hamiltonian, fock_vacuum, fock_energy, N, a, m, g, eE, dt, t_end)

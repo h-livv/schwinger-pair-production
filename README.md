@@ -5,7 +5,7 @@ A strong electric field can pull particle–antiparticle pairs out of the vacuum
 - **Continuum:** free fermions in a prescribed, uniform field, with no backreaction. Each momentum mode is a two-level system driven from the vacuum. Its final upper-level probability is the pair probability; summing over modes gives pairs and energy per unit length.
 - **Lattice:** the same free fermions and prescribed field, with electrons hopping between sites (Kogut–Susskind staggered fermions), compared with the continuum.
 - **Interacting lattice:** the charges now make their own electric field (Gauss's law), which costs energy on each link, so interactions and backreaction are included. Solved by exact diagonalization, in constant fields and pulses, on chains of up to 12 sites.
-- **Hartree:** the same interacting lattice, but each electron feels only the average field of all the charges. Cheaper than exact diagonalization, and checked against it on 12 sites.
+- **Hartree and Hartree–Fock:** the same interacting lattice, solved approximately. In Hartree, each electron feels only the average field of all the charges; Hartree–Fock adds exchange. Both are checked against exact diagonalization on up to 12 sites.
 
 ## Experiments
 
@@ -16,19 +16,23 @@ A strong electric field can pull particle–antiparticle pairs out of the vacuum
 - **Interacting lattice, constant field** (`lattice/exact_constant_field.py`): exact diagonalization over all arrangements of N/2 electrons on N sites, with field energy (g²a/2)·Σ L². Worked by hand for 4 sites, then any N, then a constant applied field. As g → 0 it recovers the free lattice: cheapest excitation 2.57660 at g = 0.01, against 2.57657.
 - **Interacting lattice, threshold** (`lattice/exact_threshold.py`): on a long chain, pairs become favourable once the background field ε passes ½. The full Hamiltonian gives 0.494, and −0.005 with the pair's own field switched off.
 - **Interacting lattice, DASE** (`lattice/exact_dase.py`): on 12 sites, the interaction lowers the energy gained from every pulse, and the second-order response Y₂ falls from 0.537 at g = 0 to 0.431 at g = 1. The chain is too short for these to be continuum values.
-- **Hartree lattice, DASE** (`hartree/hartree.py`): same 12 sites and pulses. It matches the exact result at g = 0, but underestimates how much the interaction suppresses the energy gained: about 5 times too high at g = 1 for the strong pulse. Y₂ is closer.
+- **Hartree–Fock, vacuum and single pulse** (`hartree/fock_vacuum.py`, `hartree/fock_single_pulse.py`): on 4 sites, the vacuum energy matches the exact one to 1 part in 10⁷. On 8 sites at g = 0.5, the energy gained from a pulse is within 0.1%.
+- **Hartree and Hartree–Fock, DASE** (`hartree/fock_dase.py`; Hartree alone in `hartree/hartree.py`): same 12 sites and pulses as the exact runs. Hartree gives about 5 times too much energy at g = 1 for the strong pulse. Adding exchange brings the error down to about 1.2%.
 
-  | g | W (Hartree) | W (exact) | Y₂ (Hartree) | Y₂ (exact) |
-  |---|---|---|---|---|
-  | 0 | 0.172 | 0.172 | 0.537 | 0.537 |
-  | 0.5 | 0.155 | 0.113 | 0.521 | 0.533 |
-  | 1 | 0.114 | 0.023 | 0.475 | 0.431 |
+  | g | W (Hartree) | W (Hartree–Fock) | W (exact) | Y₂ (Hartree) | Y₂ (Hartree–Fock) | Y₂ (exact) |
+  |---|---|---|---|---|---|---|
+  | 0 | 0.172 | 0.172 | 0.172 | 0.537 | 0.537 | 0.537 |
+  | 0.5 | 0.155 | 0.113 | 0.113 | 0.521 | 0.534 | 0.533 |
+  | 1 | 0.114 | 0.0227 | 0.0230 | 0.475 | 0.432 | 0.431 |
+
+  W is for the strong pulse only.
 
 Results, figures and checks:
 
 - [continuum/CONTINUUM.md](continuum/CONTINUUM.md)
 - [lattice/FREE_LATTICE.md](lattice/FREE_LATTICE.md)
 - [lattice/INTERACTING_LATTICE.md](lattice/INTERACTING_LATTICE.md)
+- [hartree/HARTREE.md](hartree/HARTREE.md)
 
 Figures are in [plots/](plots/) and shared code in [schwinger/](schwinger/).
 
@@ -46,6 +50,9 @@ python lattice/exact_single_pulse.py
 python lattice/exact_threshold.py
 python lattice/exact_dase.py
 python hartree/hartree.py
+python hartree/fock_vacuum.py
+python hartree/fock_single_pulse.py
+python hartree/fock_dase.py          # about 1 minute
 ```
 
 ## References

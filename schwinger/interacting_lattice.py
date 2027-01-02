@@ -114,3 +114,29 @@ def build_H(N, a, m, g, eps=0):
             H[i, j] = entry
 
     return H
+
+
+# --- Energy above the vacuum over time --------------------------------
+# Sends the pulse eE(t) through the lattice, starting from the vacuum.
+# Each step: half of the applied field, all of H0, half of the applied field.
+
+def exact_energy_over_time(N, a, m, g, eE, dt, t_end):
+    """Returns the times and the energy at each one, without the applied field's share."""
+    H0 = build_H(N, a, m, g)                       # no applied field
+    S = sum_L(N)
+    e, v = np.linalg.eigh(H0)
+    to_levels = v.conj().T                         # arrangements -> energy levels
+    U = (v * np.exp(-1j*e*dt)) @ to_levels
+    psi = v[:, 0]                                  # the vacuum
+
+    times, W = [-t_end], [0]
+    for k in range(round(2*t_end / dt)):
+        t = -t_end + k*dt
+        phase = np.exp(-0.5j * eE(t + dt/2) * a * S * dt)
+        psi = phase * (U @ (phase * psi))
+        times.append(t + dt)
+        # weight on each level times its height above the vacuum: no subtraction of two large energies
+        W.append((e - e[0]) @ np.abs(to_levels @ psi)**2)
+
+    assert np.isclose(np.sum(np.abs(psi)**2), 1, atol=1e-8), "the state lost its norm"
+    return np.array(times), np.array(W)
