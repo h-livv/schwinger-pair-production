@@ -30,6 +30,7 @@ def find_psi_upper(p, m):
 # ======================================================================
 
 def step_matrix(p, m, dt):
+    
     w = np.sqrt(p**2 + m**2)
     h = p * sigma_z + m * sigma_x
     return np.cos(w * dt) * np.eye(2) - 1j * np.sin(w * dt) / w * h
