@@ -120,23 +120,29 @@ def build_H(N, a, m, g, eps=0):
 # Sends the pulse eE(t) through the lattice, starting from the vacuum.
 # Each step: half of the applied field, all of H0, half of the applied field.
 
-def exact_energy_over_time(N, a, m, g, eE, dt, t_end):
-    """Returns the times and the energy at each one, without the applied field's share."""
+def exact_energy_over_time(N, a, m, g, eE, dt, t_end, record_every=1):
+    """Returns the times and the energy, every record_every steps, without the applied field's share.
+
+    eE(t) is one pulse, or an array of pulses sent through at once: then W has one column per pulse.
+    """
     H0 = build_H(N, a, m, g)                       # no applied field
     S = sum_L(N)
     e, v = np.linalg.eigh(H0)
     to_levels = v.conj().T                         # arrangements -> energy levels
     U = (v * np.exp(-1j*e*dt)) @ to_levels
-    psi = v[:, 0]                                  # the vacuum
+    n_pulses = np.size(eE(0))
+    psi = np.repeat(v[:, :1], n_pulses, axis=1)    # every column starts in the vacuum
 
-    times, W = [-t_end], [0]
+    times, W = [-t_end], [np.zeros(n_pulses)]
     for k in range(round(2*t_end / dt)):
         t = -t_end + k*dt
-        phase = np.exp(-0.5j * eE(t + dt/2) * a * S * dt)
+        phase = np.exp(-0.5j * a * dt * np.outer(S, eE(t + dt/2)))
         psi = phase * (U @ (phase * psi))
-        times.append(t + dt)
-        # weight on each level times its height above the vacuum: no subtraction of two large energies
-        W.append((e - e[0]) @ np.abs(to_levels @ psi)**2)
+        if (k + 1) % record_every == 0:
+            times.append(t + dt)
+            # weight on each level times its height above the vacuum: no subtraction of two large energies
+            W.append((e - e[0]) @ np.abs(to_levels @ psi)**2)
 
-    assert np.isclose(np.sum(np.abs(psi)**2), 1, atol=1e-8), "the state lost its norm"
-    return np.array(times), np.array(W)
+    assert np.allclose(np.sum(np.abs(psi)**2, axis=0), 1, atol=1e-8), "the state lost its norm"
+    W = np.array(W)
+    return np.array(times), W[:, 0] if n_pulses == 1 else W

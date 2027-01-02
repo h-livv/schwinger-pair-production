@@ -53,6 +53,7 @@ python hartree/hartree.py
 python hartree/fock_vacuum.py
 python hartree/fock_single_pulse.py
 python hartree/fock_dase.py          # about 1 minute
+python hartree/fock_error.py         # about 3 minutes
 ```
 
 ## References

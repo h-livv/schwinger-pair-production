@@ -27,7 +27,7 @@ Hartree is 5 times too high for the strong pulse. Adding exchange removes nearly
 3. **Hartree.** The field energy (g²a/2)·Σ ⟨L²⟩ is replaced by (g²a/2)·Σ ⟨L⟩². Each site feels the potential g²a·Σ ⟨L⟩, summed over the links to its right.
 4. **Exchange.** Hartree–Fock also keeps the spread of the field, ⟨L²⟩ − ⟨L⟩². For filled orbitals with density matrix D, this adds (g²a/2)·[Σᵢ wᵢᵢDᵢᵢ − Σᵢⱼ wᵢⱼ|Dᵢⱼ|²], where wᵢⱼ is the number of links with both sites to their left.
 5. **Vacuum.** Fill the lowest N/2 orbitals, recompute the potential, and repeat until nothing changes by more than 10⁻¹²: the average field for Hartree, all of D for Hartree–Fock.
-6. **Time step.** A trial step with the Hamiltonian at the start, then the real step with the average of the Hamiltonians at both ends. `hartree.py` uses a split step instead.
+6. **Time step.** A trial step with the Hamiltonian at the start, then the real step with the average of the Hamiltonians at both ends. The orbitals are then made orthonormal again, so that rounding cannot build up. `hartree.py` uses a split step instead.
 7. **Energy and Y₂.** As in the exact runs: W is the energy after the pulse minus the vacuum energy, without the applied field, and Y₂ = (W₊ + W₋ − 2W₀) / (2η²).
 
 ## Vacuum
@@ -97,11 +97,57 @@ Hartree's Y₂ is closer than its W, but it is too low at g = 0.5 and too high a
 
 ![Second-order response](../plots/hartree/fock_dase/y2_vs_g.png)
 
+## Hartree–Fock error against g
+
+From [hartree/fock_error.py](fock_error.py), which takes about 3 minutes.
+
+**Procedure.** The same four DASE runs, at 13 values of g from 0 to 3. The error is W(Hartree–Fock) / W(exact) − 1, from the final energies. Hartree–Fock uses dt = 0.000625 and exact uses 0.005. At g = 3, Hartree–Fock is repeated with dt from 0.01 down to 0.0003125.
+
+**Findings**
+
+- **The error does not keep growing with g.** It is under 0.1% up to g = 0.5, peaks at about 4% between g = 1.25 and 1.75, then falls to 1% or less at g = 3.
+- **The weak pulse alone** stays within 0.1% at every g.
+- **Hartree–Fock is nearly always too low.** The only clear exception is the flipped run near g = 2, by under 0.1%.
+- **Large g needs a small time step.** At g = 3, dt = 0.01 gives errors of 40–50%, nearly all of it from the step.
+
+| g | Strong only | Weak only | Both | Both, weak flipped |
+|---|---|---|---|---|
+| 0 | 0.00% | 0.00% | 0.00% | 0.00% |
+| 0.5 | −0.04% | 0.00% | −0.03% | −0.06% |
+| 1 | −1.12% | −0.01% | −0.74% | −1.65% |
+| 1.25 | −2.72% | −0.02% | −1.54% | −4.02% |
+| 1.5 | −3.89% | −0.03% | −1.60% | −2.06% |
+| 1.75 | −3.84% | −0.04% | −1.08% | +0.05% |
+| 2 | −3.11% | −0.05% | −0.65% | +0.07% |
+| 2.5 | −1.70% | −0.06% | −0.24% | −0.07% |
+| 3 | −1.01% | −0.08% | −0.13% | −0.10% |
+
+![Hartree–Fock error against g](../plots/hartree/fock_error/error_vs_g.png)
+
+These are relative errors, and W itself falls steeply: for the strong pulse alone, from 0.17 at g = 0 to 7.4 × 10⁻⁸ at g = 3.
+
+**Time step at g = 3**
+
+| dt | Strong only | Weak only | Both | Both, weak flipped |
+|---|---|---|---|---|
+| 0.01 | −50.0% | −39.6% | −42.1% | −42.0% |
+| 0.005 | −18.2% | −12.4% | −12.1% | −11.9% |
+| 0.0025 | −4.67% | −2.17% | −2.09% | −2.02% |
+| 0.00125 | −1.63% | −0.37% | −0.40% | −0.35% |
+| **0.000625** | **−1.01%** | **−0.08%** | **−0.13%** | **−0.10%** |
+| 0.0003125 | −0.87% | −0.03% | −0.09% | −0.06% |
+
+Halving the step used here changes the strong pulse's error by 0.14 percentage points and the others by at most 0.05. So at g = 3 only the strong pulse has an error clearly larger than the time step's. The exact runs are far less sensitive: going from 0.01 to 0.005 changes them by at most 0.04%.
+
+![Time step check at g = 3](../plots/hartree/fock_error/error_vs_dt.png)
+
+**Rounding.** Without re-orthonormalizing, the orbitals lose a few parts in 10¹¹ of their norm over a long run. That shifted the strong pulse's W at g = 3 by up to 1.6%, and more for smaller steps. It makes no visible difference to the other results in this document.
+
 ## Checks
 
 - **Energy formula.** For a random set of filled orbitals (N = 8), the Hartree–Fock energy equals the energy from the exact Hamiltonian to 15 digits.
 - **Potential.** It matches the numerical derivative of the energy to 8 digits.
-- **No pulse.** The Hartree–Fock vacuum (N = 8, g = 0.5) stays at W = 0 to within 3 × 10⁻¹².
+- **No pulse.** The Hartree–Fock vacuum (N = 8, g = 0.5) stays at W = 0 to within 10⁻¹⁴.
 - **g = 0.** All three methods agree to 0.01%. The difference is the time step.
 - **Hartree against `hartree.py`.** The two time steppers agree to 0.06% in W and Y₂, with dt = 0.01 here and 0.02 there.
 
@@ -114,11 +160,11 @@ Hartree's Y₂ is closer than its W, but it is too low at g = 0.5 and too high a
 | Hartree–Fock | 0.5 | 0.02% | 0.01% |
 | | 1 | 0.6% | 0.4% |
 
-The error should fall as dt², which leaves about 0.2% in W and 0.1% in Y₂ for Hartree–Fock at g = 1. The 0.02% agreement in Y₂ there is therefore partly luck.
+The error should fall as dt², which leaves about 0.2% in W and 0.1% in Y₂ for Hartree–Fock at g = 1. The 0.02% agreement in Y₂ there is therefore partly luck. Larger g needs a smaller step, as shown above.
 
 The energy formula, potential and time step checks were run separately, and the scripts do not repeat them.
 
 ## Limits
 
-- **Tested up to g = 1 and N = 12.** The Hartree–Fock error grows with g, from under 0.06% at g = 0.5 to 1.8% at g = 1. Stronger coupling and longer chains are untested.
+- **Tested on these pulses only, up to g = 3 and N = 12.** Longer chains and other pulses are untested. Hartree alone and Y₂ were only run up to g = 1.
 - **Short chains, one spacing.** As in the exact runs, these are not continuum values.

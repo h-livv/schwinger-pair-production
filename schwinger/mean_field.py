@@ -133,15 +133,17 @@ def mean_field_step(find_H, filled, h0, x, eE_mid, g, a, dt):
     H_start = find_H(filled, h, g, a)
     trial = evolve(H_start, filled, dt)
     H_end = find_H(trial, h, g, a)
-    return evolve((H_start + H_end) / 2, filled, dt)    # from filled, not trial
+    filled = evolve((H_start + H_end) / 2, filled, dt)    # from filled, not trial
+    # Rounding slowly changes the norm, which matters when W is tiny. QR makes the orbitals orthonormal again.
+    return np.linalg.qr(filled)[0]
 
 
 # ======================================================================
 # Energy above the vacuum over time, without the applied field's share
 # ======================================================================
 
-def energy_over_time(find_H, find_vacuum, find_energy, N, a, m, g, eE, dt, t_end):
-    """Send the pulse eE(t) through the lattice. Returns the times and the energy at each one."""
+def energy_over_time(find_H, find_vacuum, find_energy, N, a, m, g, eE, dt, t_end, record_every=1):
+    """Send the pulse eE(t) through the lattice. Returns the times and the energy, every record_every steps."""
     h0 = hamiltonian(0, N, a, m)
     x = np.arange(N) * a
     filled = find_vacuum(h0, g, a)
@@ -151,16 +153,17 @@ def energy_over_time(find_H, find_vacuum, find_energy, N, a, m, g, eE, dt, t_end
     for k in range(round(2*t_end / dt)):
         t = -t_end + k*dt
         filled = mean_field_step(find_H, filled, h0, x, eE(t + dt/2), g, a, dt)
-        times.append(t + dt)
-        W.append(find_energy(filled, h0, g, a) - E0)
+        if (k + 1) % record_every == 0:
+            times.append(t + dt)
+            W.append(find_energy(filled, h0, g, a) - E0)
 
     assert np.allclose(filled.conj().T @ filled, np.eye(N//2), atol=1e-8), "the orbitals are no longer orthonormal"
     return np.array(times), np.array(W)
 
 
-def hartree_energy_over_time(N, a, m, g, eE, dt, t_end):
-    return energy_over_time(hartree_hamiltonian, hartree_vacuum, hartree_energy, N, a, m, g, eE, dt, t_end)
+def hartree_energy_over_time(N, a, m, g, eE, dt, t_end, record_every=1):
+    return energy_over_time(hartree_hamiltonian, hartree_vacuum, hartree_energy, N, a, m, g, eE, dt, t_end, record_every)
 
 
-def fock_energy_over_time(N, a, m, g, eE, dt, t_end):
-    return energy_over_time(fock_hamiltonian, fock_vacuum, fock_energy, N, a, m, g, eE, dt, t_end)
+def fock_energy_over_time(N, a, m, g, eE, dt, t_end, record_every=1):
+    return energy_over_time(fock_hamiltonian, fock_vacuum, fock_energy, N, a, m, g, eE, dt, t_end, record_every)
